@@ -104,7 +104,7 @@ export async function getCourseDetailController(
   next: NextFunction,
 ) {
   try {
-    const userId = req.auth!.userId;
+    const userId = req.auth?.userId;
 
     const {
       params: { courseId },

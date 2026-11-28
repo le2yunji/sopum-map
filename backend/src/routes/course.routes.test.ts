@@ -10,6 +10,8 @@ const serviceMocks = vi.hoisted(() => ({
   createCourse: vi.fn(),
   getPublicCourseList: vi.fn(),
   getHomeCourseRecommendations: vi.fn(),
+  getCourseDetail: vi.fn(),
+  getCourseWalkingRoute: vi.fn(),
   setCourseShopVisited: vi.fn(),
   unsetCourseShopVisited: vi.fn(),
 }));
@@ -28,6 +30,14 @@ vi.mock("../services/course/public-course-list.service.js", () => ({
 
 vi.mock("../services/course/course-home.service.js", () => ({
   getHomeCourseRecommendations: serviceMocks.getHomeCourseRecommendations,
+}));
+
+vi.mock("../services/course/course.read.service.js", () => ({
+  getCourseDetail: serviceMocks.getCourseDetail,
+}));
+
+vi.mock("../services/course-route/course-walking-route.service.js", () => ({
+  getCourseWalkingRoute: serviceMocks.getCourseWalkingRoute,
 }));
 
 vi.mock("../services/course/course-shop-visit.service.js", () => ({
@@ -78,8 +88,42 @@ beforeEach(() => {
   serviceMocks.getHomeCourseRecommendations.mockResolvedValue({
     items: [],
   });
+  serviceMocks.getCourseDetail.mockResolvedValue({ id: courseId });
+  serviceMocks.getCourseWalkingRoute.mockResolvedValue({
+    totalDistanceMeters: 320,
+    totalDurationSeconds: 240,
+    coordinates: [
+      { latitude: 37.544, longitude: 127.037 },
+      { latitude: 37.542, longitude: 127.039 },
+    ],
+  });
   serviceMocks.setCourseShopVisited.mockResolvedValue({ isVisited: true });
   serviceMocks.unsetCourseShopVisited.mockResolvedValue({ isVisited: false });
+});
+
+describe("코스 상세 지도 조회", () => {
+  describe.each([
+    ["", "getCourseDetail"],
+    ["/walking-route", "getCourseWalkingRoute"],
+  ] as const)("GET /api/courses/:courseId%s", (path, service) => {
+    it("비로그인 공개 코스 조회를 허용합니다", async () => {
+      const response = await request(createTestApp()).get(
+        `/api/courses/${courseId}${path}`,
+      );
+
+      expect(response.status).toBe(200);
+      expect(serviceMocks[service]).toHaveBeenCalledWith(undefined, courseId);
+    });
+
+    it("로그인 사용자의 ID를 서비스로 전달합니다", async () => {
+      const response = await request(createTestApp())
+        .get(`/api/courses/${courseId}${path}`)
+        .set("Cookie", "auth_session=test-session");
+
+      expect(response.status).toBe(200);
+      expect(serviceMocks[service]).toHaveBeenCalledWith(userId, courseId);
+    });
+  });
 });
 
 describe("/api/courses/:courseId/shops/:shopId/visit", () => {
