@@ -43,7 +43,7 @@ export async function getCourseWalkingRouteController(
   next: NextFunction,
 ) {
   try {
-    const userId = req.auth!.userId;
+    const userId = req.auth?.userId;
     const {
       params: { courseId },
     } = res.locals.validated as z.infer<typeof getCourseDetailSchema>;

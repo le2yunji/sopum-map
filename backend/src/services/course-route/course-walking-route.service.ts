@@ -10,7 +10,7 @@ import { getWalkingRoute } from "./walking-route.service.js";
 
 /** 저장된 방문 순서와 공개 범위를 검증한 뒤 코스 전체 도보 경로를 조회합니다. */
 export async function getCourseWalkingRoute(
-  userId: string,
+  userId: string | undefined,
   courseId: string,
 ): Promise<CourseWalkingRouteData> {
   const course = await CourseModel.findById(new Types.ObjectId(courseId))

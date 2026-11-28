@@ -15,6 +15,7 @@ import {
 } from "../controllers/course.controller.js";
 import { getCourseWalkingRouteController } from "../controllers/course-route.controller.js";
 
+import { optionalAuth } from "../middlewares/optional-auth.middleware.js";
 import { requireAuth } from "../middlewares/require-auth.middleware.js";
 import { validateRequest } from "../middlewares/validate-request.middleware.js";
 
@@ -108,7 +109,7 @@ courseRouter.patch(
 /** 저장된 코스의 실제 도보 경로 조회 */
 courseRouter.get(
   "/:courseId/walking-route",
-  requireAuth,
+  optionalAuth,
   validateRequest(getCourseDetailSchema),
   getCourseWalkingRouteController,
 );
@@ -120,7 +121,7 @@ courseRouter.get(
  */
 courseRouter.get(
   "/:courseId",
-  requireAuth,
+  optionalAuth,
   validateRequest(getCourseDetailSchema),
   getCourseDetailController,
 );

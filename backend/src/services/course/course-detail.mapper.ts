@@ -20,8 +20,15 @@ type CourseAuthorDocument = Readonly<{
 
 type CreateCourseViewerDataInput = Readonly<{
   course: CourseForViewer;
-  viewerId: string;
+  viewerId?: string;
   author: CourseAuthorDocument | null;
+  likeCount: number;
+  isLiked: boolean;
+}>;
+
+type CourseViewerData = Readonly<{
+  author: CourseAuthor;
+  isOwner: boolean;
   likeCount: number;
   isLiked: boolean;
 }>;
@@ -29,9 +36,10 @@ type CreateCourseViewerDataInput = Readonly<{
 /** 현재 사용자가 코스 상세을 볼 수 있는지 공개 범위와 소유권으로 검증합니다. */
 export function assertCourseVisibleToViewer(
   course: CourseForViewer,
-  viewerId: string,
+  viewerId?: string,
 ): void {
-  const isOwner = course.userId?.toString() === viewerId;
+  const isOwner =
+    viewerId !== undefined && course.userId?.toString() === viewerId;
 
   if (course.courseType === "user_created" && !course.isPublic && !isOwner) {
     throw createApiError({
@@ -49,12 +57,7 @@ export function createCourseViewerData({
   author,
   likeCount,
   isLiked,
-}: CreateCourseViewerDataInput): Readonly<{
-  author: CourseAuthor;
-  isOwner: boolean;
-  likeCount: number;
-  isLiked: boolean;
-}> {
+}: CreateCourseViewerDataInput): CourseViewerData {
   assertCourseVisibleToViewer(course, viewerId);
 
   if (course.courseType === "recommended") {
@@ -67,11 +70,12 @@ export function createCourseViewerData({
       },
       isOwner: false,
       likeCount,
-      isLiked,
+      isLiked: viewerId !== undefined && isLiked,
     };
   }
+  const isOwner =
+    viewerId !== undefined && course.userId?.toString() === viewerId;
 
-  const isOwner = course.userId?.toString() === viewerId;
   const userAuthor: CourseAuthor = {
     id: course.userId?.toString() ?? null,
     displayName: author?.nickname ?? "알 수 없는 사용자",
@@ -83,6 +87,6 @@ export function createCourseViewerData({
     author: userAuthor,
     isOwner,
     likeCount,
-    isLiked: isOwner ? false : isLiked,
+    isLiked: viewerId !== undefined && !isOwner && isLiked,
   };
 }

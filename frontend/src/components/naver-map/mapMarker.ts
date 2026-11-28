@@ -20,22 +20,52 @@ export function getMapMarkerIcon(isSelected: boolean): naver.maps.HtmlIcon {
   };
 }
 
-/** 상점 마커와 구분되는 현재 위치 마커 아이콘을 만듭니다. */
-export function getCurrentLocationMarkerIcon(): naver.maps.HtmlIcon {
+const CURRENT_LOCATION_COLOR = "#2563eb";
+
+/** 방향이 확인된 경우에만 현재 위치 점 바깥에 회전하는 화살표를 만듭니다. */
+function getMovementDirectionArrow(headingDegrees?: number): string {
+  if (headingDegrees === undefined || !Number.isFinite(headingDegrees)) {
+    return "";
+  }
+
+  const rotation = Math.round(((headingDegrees % 360) + 360) % 360);
+
+  return `
+    <span style="position:absolute;inset:0;transform:rotate(${rotation}deg)">
+      <span
+        style="
+          position:absolute;
+          left:50%;
+          top:-14px;
+          transform:translateX(-50%);
+          color:${CURRENT_LOCATION_COLOR};
+          font-size:14px;
+          line-height:1;
+          filter:drop-shadow(0 0 2px white);
+        "
+      >▲</span>
+    </span>`;
+}
+
+/** 현재 위치 점과 확인된 이동 방향을 하나의 지도 마커로 표시합니다. */
+export function getCurrentLocationMarkerIcon(
+  headingDegrees?: number,
+): naver.maps.HtmlIcon {
   return {
     content: `
       <span
         aria-hidden="true"
         style="
           display:block;
+          position:relative;
           width:18px;
           height:18px;
           border:3px solid white;
           border-radius:999px;
-          background:#2563eb;
+          background:${CURRENT_LOCATION_COLOR};
           box-shadow:0 2px 8px rgba(0,0,0,.28);
         "
-      ></span>
+      >${getMovementDirectionArrow(headingDegrees)}</span>
     `,
     anchor: {
       x: 9,

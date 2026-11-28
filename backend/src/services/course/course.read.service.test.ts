@@ -70,4 +70,16 @@ describe("getCourseDetail visit state", () => {
       [secondShopId, true],
     ]);
   });
+
+  it("비로그인 공개 코스는 사용자별 좋아요와 방문 문서를 조회하지 않는다", async () => {
+    const result = await getCourseDetail(undefined, courseId);
+
+    expect(modelMocks.findCurrentLike).not.toHaveBeenCalled();
+    expect(modelMocks.findVisits).not.toHaveBeenCalled();
+    expect(result).toMatchObject({
+      isOwner: false,
+      isLiked: false,
+    });
+    expect(result.shops.map((shop) => shop.isVisited)).toEqual([false, false]);
+  });
 });

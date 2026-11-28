@@ -11,12 +11,16 @@ import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton/Skeleton";
 import { type MapSdkState, NaverMapScript } from "@/components/naver-map";
 
+import { useCourseLiveLocation } from "../_hooks/useCourseLiveLocation";
+import { useCourseLocationMarker } from "../_hooks/useCourseLocationMarker";
 import {
   getCourseMapCenter,
   getCourseRouteKey,
   getWalkingCoursePath,
 } from "../_utils/course-route-display";
 import { getCourseMapInteractionOptions } from "../_utils/course-map-options";
+
+import { CourseLocationControl } from "./CourseLocationControl";
 
 type Props = Readonly<{
   shops: readonly CourseDetailShop[];
@@ -26,6 +30,7 @@ type Props = Readonly<{
   mapClientId?: string | null;
 }>;
 
+/** 코스 전체 경로와 브라우저에서 받은 현재 위치를 한 지도에 표시합니다. */
 export function CourseRouteMap({
   shops,
   walkingRoute,
@@ -47,6 +52,9 @@ export function CourseRouteMap({
   );
   const [retryCount, setRetryCount] = useState(0);
   const routeCoordinates = walkingRoute?.coordinates;
+  const { location, isTracking, isLocating, errorMessage, start, stop } =
+    useCourseLiveLocation();
+  const hasCurrentLocation = location !== undefined;
 
   /** SDK 준비 후 지도와 Polyline을 한 번만 만들어 사용자 줌 상태를 보존합니다. */
   useEffect(() => {
@@ -172,7 +180,7 @@ export function CourseRouteMap({
   /** 코스별 최초 경로가 준비됐을 때만 전체 경로에 화면을 맞춥니다. */
   useEffect(() => {
     const map = mapInstanceRef.current;
-    if (!map || sdkState !== "ready") {
+    if (!map || sdkState !== "ready" || hasCurrentLocation) {
       return;
     }
 
@@ -195,7 +203,9 @@ export function CourseRouteMap({
 
     map.fitBounds(bounds);
     fittedRouteKeyRef.current = routeKey;
-  }, [sdkState, shops, routeCoordinates]);
+  }, [sdkState, shops, routeCoordinates, hasCurrentLocation]);
+
+  useCourseLocationMarker(mapInstanceRef, sdkState, location, isTracking);
 
   /** 화면을 벗어날 때 지도와 지도 위 요소를 함께 정리합니다. */
   useEffect(
@@ -229,6 +239,15 @@ export function CourseRouteMap({
       />
 
       <div ref={mapElementRef} className="size-full" aria-label="코스 지도" />
+
+      {sdkState === "ready" ? (
+        <CourseLocationControl
+          isTracking={isTracking}
+          isLocating={isLocating}
+          errorMessage={errorMessage}
+          onToggle={isTracking ? stop : start}
+        />
+      ) : null}
 
       {sdkState === "ready" && (isRoutePending || isRouteError) ? (
         <p

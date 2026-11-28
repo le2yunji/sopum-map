@@ -105,4 +105,43 @@ describe("createCourseViewerData", () => {
 
     expect(result).toMatchObject({ isOwner: true, isLiked: false });
   });
+
+  it("비로그인 공개 코스 조회자에게 소유권과 좋아요 상태를 제공하지 않습니다", () => {
+    const result = createCourseViewerData({
+      course: {
+        courseType: "user_created",
+        userId: authorId,
+        isPublic: true,
+      },
+      viewerId: undefined,
+      author: {
+        _id: authorId,
+        nickname: "소품 수집가",
+      },
+      likeCount: 12,
+      isLiked: true,
+    });
+
+    expect(result).toMatchObject({
+      isOwner: false,
+      isLiked: false,
+      likeCount: 12,
+    });
+  });
+
+  it("비로그인 사용자의 비공개 코스 접근을 거부합니다", () => {
+    expect(() =>
+      createCourseViewerData({
+        course: {
+          courseType: "user_created",
+          userId: authorId,
+          isPublic: false,
+        },
+        viewerId: undefined,
+        author: null,
+        likeCount: 0,
+        isLiked: false,
+      }),
+    ).toThrow(expect.objectContaining({ code: "COURSE_PRIVATE" }));
+  });
 });
