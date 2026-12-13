@@ -14,7 +14,8 @@
 sopum-map/
 ├── frontend/          Next.js 사용자 화면과 Storybook
 ├── backend/           Express API와 Mongoose 모델
-├── packages/shared/   프론트엔드·백엔드 공용 계약
+├── packages/          공용 패키지 @sopum-map/shared의 워크스페이스
+│   └── shared/src/    공용 계약과 타입·상수의 소스
 └── .agents/skills/    저장소 전용 에이전트 작업 맥락
 ```
 
@@ -38,16 +39,16 @@ sopum-map/
 - TypeScript 6과 Zod를 사용한다.
 - 요청 흐름은 라우터 → 컨트롤러 → 서비스 → 모델 순서로 나눈다.
 - 공통 성공·오류 응답 형식을 사용한다.
-- 상점 조회 API가 구현되어 있으며, 인증과 사용자별 기능 API는 코드를 기준으로 연결 여부를 확인한다.
+- API 경로는 `backend/src/app.ts`에서, 기능별 연결은 `backend/src/routes/`에서 확인한다.
 - `main`의 백엔드 관련 변경은 GitHub Actions가 S3에 커밋별 릴리스를 만들고 AWS Systems Manager로 단일 EC2의 PM2 `sopum-api`를 자동 배포한다.
 - EC2 배포는 공유 `.env`를 유지하며 `/api/health` 확인이 실패하면 이전 릴리스로 자동 롤백한다. 운영 구조와 권한은 `docs/backend-ec2-deployment.md`를 따른다.
 
 ### 공용 패키지
 
-- 패키지 이름은 `@sopum-map/shared`다.
+- 패키지 이름과 진입점은 `packages/package.json`에 정의한다. 프론트엔드와 백엔드는 빌드 결과인 `packages/dist/`를 사용한다.
 - `packages/shared/src/`에서 `shop`, `tag`, `course`, `api`처럼 도메인별로 관리한다.
 - 프론트엔드와 백엔드가 함께 쓰는 API 계약, 타입과 상수만 둔다.
-- 각 도메인의 `index.ts`와 최상위 `src/index.ts`를 통해 공개 항목을 내보낸다.
+- 각 도메인의 `index.ts`와 `packages/shared/src/index.ts`를 통해 공개 항목을 내보낸다.
 
 ## 유지되는 제품·UI 원칙
 
@@ -58,6 +59,8 @@ sopum-map/
 - 정상·로딩·빈 상태·오류 상태와 키보드·포커스 동작을 함께 고려한다.
 
 ## 작업할 때 확인할 곳
+
+로컬 실행과 계정 이전 절차는 [README.md](README.md)를 참고한다.
 
 1. 루트 `AGENTS.md`와 작업 경로에서 가장 가까운 `AGENTS.md`
 2. 실제 `package.json`, `pnpm-lock.yaml`, `tsconfig.json`
